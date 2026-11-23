@@ -318,6 +318,8 @@ Reservas de capacidade em casas de vegetação, com período e aprovação.
 | `funcionario_id` | bigint unsigned | FK → `funcionarios.id`, ON DELETE RESTRICT | Pesquisador |
 | `projeto_id` | bigint unsigned | FK → `projetos.id`, ON DELETE RESTRICT, nullable | |
 | `quantidade` | int unsigned | NOT NULL, default `0` | Quantidade reservada |
+| `unidade` | varchar(10) | NOT NULL, default `VASO` | `VASO` ou `BANCADA`: o que a reserva toma |
+| `tamanho_cm` | decimal(5,1) | nullable | Tamanho dos vasos reservados. Nulo em bancadas e na reserva de vasos sem tamanho, que conta só no total |
 | `data_inicio` | date | NOT NULL | |
 | `data_fim` | date | NOT NULL | ≥ data_inicio |
 | `finalidade` | varchar(255) | NOT NULL | |
@@ -535,6 +537,7 @@ cronológica pelo Laravel. O histórico completo:
 | `super_usuario_no_id_zero` | Super usuário no id 0; demais renumerados a partir do 1 |
 | `add_temperatura_vasos_e_motivo_to_casas_vegetacao` | Temperatura, vasos por tamanho (JSON) e motivo de estar fora de uso; remove `vasos_3cm/5cm/10cm` |
 | `create_projeto_documentos_table` | Documentos e anotações do projeto |
+| `reserva_guarda_o_tamanho_do_vaso` | Reserva de vasos guarda o tamanho escolhido |
 
 ---
 

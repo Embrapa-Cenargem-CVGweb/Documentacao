@@ -1753,21 +1753,42 @@ paths:
           required: true
           schema:
             type: integer
-        - name: data_inicio
+        - name: de
           in: query
           required: true
           schema:
             type: string
             format: date
-        - name: data_fim
+        - name: ate
           in: query
           required: true
           schema:
             type: string
             format: date
+        - name: quantidade
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: unidade
+          in: query
+          schema:
+            type: string
+            enum: [VASO, BANCADA]
+        - name: tamanho_cm
+          in: query
+          description: Só vasos. A conta passa a ser a dos vasos desse tamanho.
+          schema:
+            type: number
+        - name: ignorar_reserva
+          in: query
+          schema:
+            type: integer
       responses:
         '200':
-          description: Disponibilidade do período
+          description: |
+            Disponibilidade do período. Nos vasos de uma estufa com lista por
+            tamanho, traz `por_tamanho` ([{tamanho_cm, capacidade, livre}]).
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
@@ -1898,7 +1919,7 @@ paths:
                 itens:
                   type: array
                   minItems: 1
-                  maxItems: 2
+                  maxItems: 21
                   items:
                     type: object
                     required: [unidade, quantidade]
@@ -1906,6 +1927,9 @@ paths:
                       unidade:
                         type: string
                         enum: [VASO, BANCADA]
+                      tamanho_cm:
+                        type: number
+                        description: Só vasos. Tamanho entre os que a estufa cadastrou.
                       quantidade:
                         type: integer
                         minimum: 1

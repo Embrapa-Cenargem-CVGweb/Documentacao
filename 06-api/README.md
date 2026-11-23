@@ -557,6 +557,12 @@ Lista casas de vegetação com paginação e busca.
 | `status` | string | `ATIVA`, `MANUTENCAO` ou `INATIVA` |
 | `tipo` | string | Tipo do espaço |
 
+Espaço fora de `ATIVA` (ocupado, reservado, em manutenção, inativo) traz
+`situacao_definida`: `{ por, em }` — quem o pôs na situação atual e quando,
+lidos da trilha de auditoria. É `null` quando a trilha não registra uma pessoa
+para essa mudança. A ficha do mapa mostra isso como responsável quando não há
+reserva cobrindo o dia.
+
 ---
 
 ### `GET /casas-vegetacao/tipos`
@@ -585,8 +591,17 @@ Retorna a capacidade disponível por período.
 
 | Param | Tipo | Descrição |
 | --- | --- | --- |
-| `data_inicio` | date | Início do período |
-| `data_fim` | date | Fim do período |
+| `de` | date | Início do período |
+| `ate` | date | Fim do período |
+| `quantidade` | int | Opcional: diz se essa quantidade cabe (`cabe`, `faltam`) |
+| `unidade` | string | `VASO` ou `BANCADA`; sem informar, a unidade principal |
+| `tamanho_cm` | number | Opcional, só vasos: a conta passa a ser a dos vasos desse tamanho |
+| `ignorar_reserva` | int | Reserva que não entra na conta (a que está sendo editada) |
+
+Nos vasos de uma estufa com a lista por tamanho, a resposta traz
+`por_tamanho`: `[{ tamanho_cm, capacidade, livre }]`. O livre de um tamanho é o
+que a estufa tem dele menos o reservado nele, limitado ao que sobra no total de
+vasos — a reserva de vasos sem tamanho ocupa o total.
 
 
 ---
@@ -655,7 +670,7 @@ administrador e livre para o pesquisador.
 
 Cada casa traz `capacidades` (por unidade), `status`, `motivo`,
 `aceita_reserva` e as `reservas` que cruzam o intervalo, cada uma com `inicio`,
-`fim`, `quantidade`, `unidade`, `status`, `projeto` (título),
+`fim`, `quantidade`, `unidade`, `tamanho_cm`, `status`, `projeto` (título),
 `projeto_codigo`, `responsavel`, `finalidade` e `minha`.
 
 ---
@@ -708,6 +723,8 @@ Cria uma reserva. Valida se a quantidade cabe na capacidade livre do período.
 | `funcionario_id` | int | Sim | Pesquisador responsável |
 | `projeto_id` | int | Condicional | Obrigatório para não-admin |
 | `quantidade` | int | Sim | Quantidade a reservar (≥ 1) |
+| `unidade` | string | Não | `VASO` ou `BANCADA`; sem informar, a unidade principal da estufa |
+| `tamanho_cm` | number | Não | Só vasos: tamanho entre os que a estufa cadastrou. Numa estufa com um tamanho só, a API grava esse tamanho sozinha |
 | `data_inicio` | date | Sim | Data de início |
 | `data_fim` | date | Sim | Data de fim (≥ data_inicio) |
 | `finalidade` | string | Sim | Finalidade da reserva (máx. 255) |
@@ -719,9 +736,10 @@ Cria uma reserva. Valida se a quantidade cabe na capacidade livre do período.
 
 🔒 **Autenticada** · Mesma regra do `POST /reservas`
 
-Pede vasos, bancadas ou ambos em um único envio. Cada unidade é gravada como
-uma reserva própria, mas todas são validadas e salvas na mesma transação; se
-uma delas não couber no período, nenhuma é criada.
+Pede vasos, bancadas ou ambos em um único envio — e, nos vasos, quantos de
+cada tamanho. Cada item é gravado como uma reserva própria, mas todos são
+validados e salvos na mesma transação, cada um já contando os anteriores do
+envio; se um deles não couber no período, nenhum é criado.
 
 **Request body:**
 
@@ -729,9 +747,10 @@ uma delas não couber no período, nenhuma é criada.
 | --- | --- | --- | --- |
 | `casa_vegetacao_id` | int | Sim | FK para casas_vegetacao |
 | `projeto_id` | int | Condicional | Obrigatório para não-admin |
-| `itens` | array | Sim | De 1 a 2 itens, sem repetir a unidade |
+| `itens` | array | Sim | De 1 a 21 itens, sem repetir a mesma unidade e tamanho |
 | `itens[].unidade` | string | Sim | `VASO` ou `BANCADA` |
-| `itens[].quantidade` | int | Sim | Quantidade da unidade (≥ 1) |
+| `itens[].tamanho_cm` | number | Não | Só vasos: o tamanho deste item. Ignorado em bancadas |
+| `itens[].quantidade` | int | Sim | Quantidade do item (≥ 1) |
 | `data_inicio` | date | Sim | Data de início |
 | `data_fim` | date | Sim | Data de fim (≥ data_inicio) |
 | `finalidade` | string | Sim | Finalidade da reserva (máx. 255) |
